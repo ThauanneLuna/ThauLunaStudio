@@ -176,7 +176,7 @@ function showPay(n,c,o){
   v.innerHTML=`<div class="cartpg paypg">${STEPS(1)}<h1>Pagamento</h1><div class="paygrid">
     <div class="pixcard"><div class="pc-top"><b>Pix</b><span>${esc(PXC.PIX_NAME||"Thau Luna Studio")}</span></div><div class="qrbox" id="qrbox"></div><div class="pc-amt">${brl(amount)}</div></div>
     <div class="paydet"><h2>Pague com Pix</h2>
-      <dl class="sum"><div><dt>Produtos</dt><dd>${brl(total)}</dd></div>${fv?`<div><dt>Frete</dt><dd>${brl(fv)}</dd></div>`:`<div><dt>Frete</dt><dd>Combinado no WhatsApp</dd></div>`}<div class="tt"><dt>Total no Pix</dt><dd>${brl(amount)}</dd></div></dl>
+      <dl class="sum"><div><dt>Produtos</dt><dd>${brl(total)}</dd></div>${fv?`<div><dt>Frete</dt><dd>${brl(fv)}</dd></div>`:`<div><dt>Frete</dt><dd>Entrega opcional · combinada no WhatsApp</dd></div>`}<div class="tt"><dt>Total no Pix</dt><dd>${brl(amount)}</dd></div></dl>
       <label class="fl" for="pixcode">Pix copia e cola</label><textarea id="pixcode" rows="3" readonly>${code}</textarea>
       <button class="btn" id="cpy" type="button">Copiar código</button>
       <ol class="how"><li>Abra o app do seu banco e escolha <b>Pix</b>.</li><li>Leia o QR Code ou use <b>Pix copia e cola</b>.</li><li>Confira o valor, pague e toque no botão abaixo para enviar o comprovante.</li></ol>
@@ -199,17 +199,17 @@ function paintCart(){
     <span class="qty"><button data-d="${i.id}:-1" aria-label="Diminuir">−</button><b>${i.quantity}</b><button class="plus" data-d="${i.id}:1" aria-label="Aumentar">+</button></span>
     <b class="ctot">${brl(T(i))}</b><button class="crm" data-r="${i.id}" aria-label="Remover ${esc(i.productName)}">${TRASH}</button></article>`).join(""):`<div class="cempty"><p>Seu carrinho está vazio.</p><a class="btn go" href="#/">Ver o catálogo</a></div>`;
   $("cartFoot").innerHTML=cart.length?`<h2>Resumo</h2>
-    <dl class="sum"><div><dt>Subtotal</dt><dd>${brl(total)}</dd></div><div><dt>Frete</dt><dd id="sfrete">${fOn?brl(freteInfo.valor):"Combinado no WhatsApp"}</dd></div><div class="tt"><dt>Total</dt><dd id="stot">${brl(total+(fOn?freteInfo.valor:0))}</dd></div></dl>
+    <dl class="sum"><div><dt>Subtotal</dt><dd>${brl(total)}</dd></div><div><dt>Frete</dt><dd id="sfrete">${fOn?brl(freteInfo.valor):"Entrega opcional · combinada no WhatsApp"}</dd></div><div class="tt"><dt>Total</dt><dd id="stot">${brl(total+(fOn?freteInfo.valor:0))}</dd></div></dl>
     <div class="field"><label for="fn">Seu nome *</label><input id="fn" autocomplete="name"></div>
     <div class="field"><label for="fc">Cidade / CEP *</label><input id="fc" inputmode="text" autocomplete="postal-code" value="${FRETE.modo!=="desligado"&&freteInfo?esc(fmtCep(freteInfo.cep)):""}">${FRETE.modo!=="desligado"?`<button type="button" class="pill" id="fcalc">Calcular frete pelo CEP</button><div class="fres" id="fres" aria-live="polite"></div>`:""}</div>
     <div class="field"><label for="fo">Observações gerais</label><textarea id="fo" rows="2"></textarea></div>
-    <label class="chk"><input type="checkbox" id="fterms"><span>Li e concordo com os <a href="#/politicas/termos">Termos de uso</a> e as <a href="#/politicas/trocas">políticas de trocas</a>.</span></label>
+    <label class="chk"><input type="checkbox" id="fterms"><span>Li e concordo com os <a href="#/politicas/termos">Termos e Condições de Compra</a> e com as demais <a href="#/politicas">Políticas da Loja</a>.</span></label>
     <p class="err" id="ferr"></p>${PIXOK?'<a class="btn" id="pay" href="#">Continuar para o pagamento</a><a class="pill wide" id="send" href="#">Combinar pelo WhatsApp</a>':'<a class="btn" id="send" href="#">Finalizar pelo WhatsApp</a>'}<a class="lnk2" href="#/">Continuar comprando</a>
     <svg class="bagbg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 016 0v2"/></svg>`:"";
   $("cartItems").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const[id,d]=b.dataset.d.split(":");const it=cart.find(x=>x.id==id);const pr=products.find(x=>x.slug===it.slug),vv=pr.variations.find(x=>x.name===it.variationName);it.quantity=Math.max(pr.minQuantity||1,it.quantity+ +d);it.total=lineTotal(pr,vv,it.quantity);save("tl_cart",cart);render();showCart()});
   $("cartItems").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>confirmRemove(b.dataset.r));
   const paintFrete=()=>{
-    const sf=$("sfrete"),stt=$("stot");if(sf&&stt){const v=freteInfo?freteInfo.valor:null;sf.textContent=v!=null?brl(v):"Combinado no WhatsApp";stt.textContent=brl(total+(v||0))}
+    const sf=$("sfrete"),stt=$("stot");if(sf&&stt){const v=freteInfo?freteInfo.valor:null;sf.textContent=v!=null?brl(v):"Entrega opcional · combinada no WhatsApp";stt.textContent=brl(total+(v||0))}
     const r=$("fres");if(!r)return;
     if(!freteInfo){r.innerHTML="";return}
     r.innerHTML=`<p>Entrega para <b>${esc(freteInfo.local)}</b> · ${esc(freteInfo.regra)}</p><p>Frete${FRETE.modo==="api"?"":" estimado"}: <b>${brl(freteInfo.valor)}</b> <small>(${esc(freteInfo.prazo)})</small></p><p><b>Total com frete: ${brl(total+freteInfo.valor)}</b></p><small>${FRETE.modo==="api"?"O frete final é confirmado no WhatsApp.":"Valor estimado por região; o frete final é confirmado no WhatsApp."}</small>`};
@@ -251,16 +251,23 @@ addEventListener("error",e=>{const i=e.target;if(!i||i.tagName!=="IMG"||i.datase
 render();
 
 /* ---- Rotas (hash) ---- */
+/* E-mail oficial: só aparece se TL_CONFIG.EMAIL_OFICIAL estiver preenchido */
+function fillEmail(root){const m=((window.TL_CONFIG||{}).EMAIL_OFICIAL||"").trim();
+  root.querySelectorAll("[data-email-wrap]").forEach(w=>{if(!m)return;const a=w.querySelector("[data-email]");a.textContent=m;a.href="mailto:"+m;w.hidden=false});
+  const f=root===document?document.getElementById("ftEmail"):null;if(f&&m){f.textContent="E-mail · "+m;f.href="mailto:"+m;f.hidden=false}}
+fillEmail(document);
 window.route=function(){
-  const h=decodeURIComponent(location.hash||""),r=h.startsWith("#/")?h.slice(2).replace(/\/$/,""):"";
+  const h=decodeURIComponent(location.hash||"");let r=h.startsWith("#/")?h.slice(2).replace(/\/$/,""):"";
   const home=document.getElementById("home"),v=document.getElementById("view");
   closeAll();
+  if(r==="sobre"){location.replace("https://thauanneluna.github.io/siteinstitucionalthau/");return}
+  if(r.startsWith("politicas/")){window.__polGo=r.slice(10);r="politicas"}
   if(!r){home.hidden=false;v.hidden=true;document.title="Thau Luna Studio — Onde cada detalhe conta!";return}
   home.hidden=true;v.hidden=false;scrollTo(0,0);
   const A=window.ACCOUNT,acc={entrar:A.entrar,conta:A.conta,pedidos:A.pedidos,"reset-password":A.reset,admin:el=>window.ADMIN.render(el)};
   if(r==="carrinho"){v.innerHTML=CART_SKEL();paintCart();document.title="Carrinho — Thau Luna Studio";return}
   if(acc[r])acc[r](v);
-  else if(window.PAGES[r])v.innerHTML=window.PAGES[r];
+  else if(window.PAGES[r]){v.innerHTML=window.PAGES[r];fillEmail(v);if(r==="politicas"){document.title="Políticas da Loja — Thau Luna Studio";const g=({termos:1,privacidade:1,trocas:1,entrega:1,envio:1})[window.__polGo]?(window.__polGo==="envio"?"entrega":window.__polGo):null;window.__polGo=null;const t=g&&document.getElementById("doc-"+g);if(t)requestAnimationFrame(()=>t.scrollIntoView({behavior:"instant",block:"start"}))}}
   else v.innerHTML='<div class="page c"><h1>Página não encontrada</h1><p><a href="#/">Voltar ao catálogo</a></p></div>';
 };
 addEventListener("hashchange",window.route);

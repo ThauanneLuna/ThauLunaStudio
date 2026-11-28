@@ -7,6 +7,8 @@ window.TL_CONFIG = {
   LUNAS_LIBRARY_READY: false,
   // Pix: o pedido sempre vai primeiro para o WhatsApp. Depois de conferir personalização, frete e valor,
   // você envia o Pix pelo painel (botão "Enviar Pix" no pedido). Preencha a chave para ligar o botão.
+  // E-mail oficial da loja (aparece no rodapé e nas políticas só quando preenchido). Ex.: "contato@seudominio.com"
+  EMAIL_OFICIAL: "thauluna.studio@gmail.com",
   PIX_KEY: "",
   PIX_NAME: "Thau Luna Studio",
   PIX_CITY: "Brasil",
