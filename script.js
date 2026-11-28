@@ -80,6 +80,9 @@ function render(){
     <button class="heart ${fav.includes(p.slug)?"on":""}" data-h="${p.slug}" aria-label="Favoritar">${fav.includes(p.slug)?"♥":"♡"}</button></div>
     <div class="b"><h3>${esc(p.name)}</h3><p>${esc(p.tagline)}</p><div class="pr"><span class="price"><small>a partir de</small>${brl(from(p))}</span><span class="add" aria-hidden="true">+</span></div></div></article>`).join("");
   $("empty").hidden=list.length>0;
+  $("emptyMsg").textContent=onlyFav?"Você ainda não favoritou nenhuma peça. 💗":"Nada por aqui ainda. 🌙";
+  $("clear").textContent=onlyFav?"Ver todas as peças":"Limpar filtros";
+  $("favBtn").setAttribute("aria-pressed",onlyFav);$("favBtn").classList.toggle("on",onlyFav);$("bnFav").classList.toggle("on",onlyFav);
   $("grid").querySelectorAll(".card").forEach(c=>c.onclick=e=>{
     if(e.target.dataset.h){toggleFav(e.target.dataset.h);return}
     showProduct(c.dataset.s)});
@@ -89,7 +92,8 @@ function render(){
 $("q").oninput=e=>{clearTimeout(window._t);window._t=setTimeout(()=>setF("q",e.target.value),300)};
 $("sort").onchange=e=>setF("ordem",e.target.value);
 $("filtBtn").onclick=()=>{const o=$("filtros").hidden;$("filtros").hidden=!o;$("filtBtn").setAttribute("aria-expanded",o)};
-$("clear").onclick=()=>{history.replaceState(null,"",location.pathname+location.hash);render()};
+$("clear").onclick=()=>{onlyFav=false;history.replaceState(null,"",location.pathname+location.hash);render()};
+document.querySelectorAll('.brand,.bnav a[href="#/"],#nav a[href="#/"]').forEach(a=>a.addEventListener("click",()=>{onlyFav=false;history.replaceState(null,"",location.pathname+location.hash);render();if(!location.hash||location.hash==="#/")scrollTo({top:0,behavior:"smooth"})}));
 $("bnFav").onclick=()=>$("favBtn").click();$("bnCart").onclick=()=>$("cartBtn").click();
 function toggleFav(s){fav=fav.includes(s)?fav.filter(x=>x!==s):[...fav,s];save("tl_fav",fav);render()}
 $("favBtn").onclick=()=>{onlyFav=!onlyFav;render();scrollTo({top:0,behavior:"smooth"})};
@@ -240,6 +244,10 @@ function paintCart(){
   if(ckData&&$("fn")){$("fn").value=ckData.n;$("fc").value=ckData.c;$("fo").value=ckData.o;$("fterms").checked=true}
 }
 $("cartBtn").onclick=()=>showCart();
+const PH="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 5"><rect width="4" height="5" fill="#f6dcdc"/><path d="M2.6 1.2a1.3 1.3 0 100 2.6 1.1 1.1 0 010-2.600z" fill="#fff8f2"/></svg>');
+addEventListener("error",e=>{const i=e.target;if(!i||i.tagName!=="IMG"||i.dataset.fb)return;i.dataset.fb=1;
+  if(i.closest(".brand")){const t=document.createElement("span");t.className="brand-t";t.textContent="Thau Luna Studio";i.replaceWith(t)}
+  else{i.src=PH;i.classList.add("img-fb")}},true);
 render();
 
 /* ---- Rotas (hash) ---- */

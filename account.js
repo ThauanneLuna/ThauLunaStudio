@@ -72,22 +72,37 @@ window.ACCOUNT={
     const since=new Date(user.created_at).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
     let nf=0,nc=0;try{nf=fav.length;nc=cart.reduce((a,i)=>a+i.quantity,0)}catch{}
     const F=(k,l,x={})=>`<div class="fld${x.full?" full":""}"><label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" value="${E(p[k])}" ${x.attr||""}></div>`;
-    el.innerHTML=`<div class="acc">
-      <div class="acc-h"><div class="avwrap"><button type="button" class="avbtn" id="avBtn" aria-label="Alterar foto">${avHTML(user,"avatar")}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z"/></svg></span></button><input type="file" id="avFile" accept="image/*" hidden></div>
-        <div class="acc-t"><span class="kick">Minha conta</span><h1>${first?`Olá, ${E(first)}!`:"Olá!"}</h1><p>${E(user.email)}<br><small>Cliente desde ${since}</small>${user.user_metadata?.avatar_url?`<br><button type="button" class="lnk" id="avRm">Remover foto</button>`:""}</p></div>
-        ${isAdm?'<a class="pill" href="#/admin">Painel da loja</a>':""}<button class="pill" id="so">Sair</button></div>
-      <div class="acc-cards">
-        <a class="acard" href="#/pedidos"><b>${orders.length}</b><span>${orders.length===1?"pedido":"pedidos"}</span><small>${last?`Último: ${(STATUS[last.status]||[last.status])[0]}`:"Nenhum ainda"}</small></a>
-        <a class="acard" href="#/" id="goFav"><b>${nf}</b><span>${nf===1?"favorito":"favoritos"}</span><small>Ver meus favoritos</small></a>
-        <a class="acard" href="#/" id="goCart"><b>${nc}</b><span>${nc===1?"item":"itens"} no carrinho</span><small>Abrir carrinho</small></a>
+    const SH={recebido:"Recebido",em_producao:"Produção",embalado:"Embalado",enviado:"Enviado",entregue:"Entregue"},idx=last?FLOW.indexOf(last.status):-1;
+    const IC=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`,
+      I={ord:'<path d="M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6"/>',heart:'<path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.600 3 5.500 6.200 5.500c2 0 3.200 1.100 3.800 2.200.6-1.100 1.800-2.200 3.800-2.200 3.200 0 5 3.100 3.700 6.300C19.500 16.400 12 21 12 21z"/>',bag:'<path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 016 0v2"/>',user:'<circle cx="12" cy="8.500" r="3.500"/><path d="M5 20c.8-4 3.500-6 7-6s6.200 2 7 6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',chat:'<path d="M21 12a8 8 0 01-11.600 7.100L4 20l1-4.600A8 8 0 1121 12z"/>',chev:'<path d="M9 6l6 6-6 6"/>',out:'<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>'};
+    el.innerHTML=`<div class="ac2">
+      <section class="ac-hero">
+        <div class="ac-top">${isAdm?'<a class="ac-pill" href="#/admin">Painel da loja</a>':""}<button type="button" class="ac-pill" id="so">${IC(I.out)}Sair</button></div>
+        <div class="avwrap"><button type="button" class="avbtn" id="avBtn" aria-label="Alterar foto">${avHTML(user,"avatar")}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z"/></svg></span></button><input type="file" id="avFile" accept="image/*" hidden></div>
+        <h1>${first?`Olá, ${E(first)}!`:"Olá!"}</h1>
+        <p class="ac-mail">${E(user.email)}</p>
+        <span class="ac-chip">Cliente desde ${since}</span>
+        ${user.user_metadata?.avatar_url?'<button type="button" class="lnk ac-rm" id="avRm">Remover foto</button>':""}
+      </section>
+      <div class="ac-tiles">
+        <a class="ac-tile" href="#/pedidos"><span class="ico">${IC(I.ord)}</span><b>${orders.length}</b><span>${orders.length===1?"pedido":"pedidos"}</span></a>
+        <a class="ac-tile" href="#/" id="goFav"><span class="ico">${IC(I.heart)}</span><b>${nf}</b><span>${nf===1?"favorito":"favoritos"}</span></a>
+        <a class="ac-tile" href="#/" id="goCart"><span class="ico">${IC(I.bag)}</span><b>${nc}</b><span>${nc===1?"item":"itens"} no carrinho</span></a>
       </div>
-      <section class="acc-box"><h2>Meus dados</h2><p>Usamos para agilizar seus pedidos pelo WhatsApp.</p>
-        <form id="pf2" class="grid2">${F("full_name","Nome completo",{full:1,attr:'autocomplete="name"'})}${F("phone","Telefone / WhatsApp",{attr:'type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 90000-0000"'})}${F("zip_code","CEP",{attr:'inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"'})}${F("city","Cidade",{attr:'autocomplete="address-level2"'})}${F("address","Endereço",{attr:'autocomplete="street-address" placeholder="Rua, número, bairro"'})}
-        <button class="btn full" id="sv">Salvar meus dados</button></form></section>
-      <section class="acc-box"><h2>Senha</h2><p>Troque quando quiser, sem precisar de email.</p>
-        <form id="pw" class="grid2"><div class="fld"><label for="np">Nova senha</label><input id="np" type="password" minlength="6" autocomplete="new-password" required></div><div class="fld"><label for="np2">Repita a senha</label><input id="np2" type="password" minlength="6" autocomplete="new-password" required></div>
-        <p class="err full" id="pe"></p><button class="pill full">Atualizar senha</button></form></section>
-      <section class="acc-box danger"><h2>Excluir conta</h2><p>Apaga seu cadastro e seus dados. Os pedidos já feitos ficam guardados para o estúdio. Não dá para desfazer.</p><button type="button" class="dang" id="delBtn">Excluir minha conta</button></section>
+      ${last?`<a class="ac-last" href="#/pedidos"><div class="ac-lh"><div><small>Último pedido</small><b>${E(last.order_code)}</b></div><span class="ac-st${last.status==="cancelado"?" off":""}">${E((STATUS[last.status]||[last.status])[0])}</span></div>
+        ${idx>=0?`<ol class="ac-steps" aria-label="Andamento do pedido">${FLOW.map((s,n)=>`<li class="${n<idx?"ok":n===idx?"cur":""}"><i></i>${SH[s]}</li>`).join("")}</ol>`:""}
+        <p>${E((STATUS[last.status]||["",""])[1])}</p></a>`
+      :`<div class="ac-last ac-none"><b>Você ainda não fez pedidos 🌙</b><p>Quando fizer, o andamento aparece aqui.</p><a class="pill" href="#/">Ver o catálogo</a></div>`}
+      <section class="ac-list" aria-label="Configurações da conta">
+        <details class="ac-row"${p.phone&&p.address?"":" open"}><summary><span class="ico">${IC(I.user)}</span><span class="tx"><b>Meus dados</b><small>Para agilizar seus pedidos pelo WhatsApp</small></span><span class="chev">${IC(I.chev)}</span></summary>
+          <div class="ac-body"><form id="pf2" class="grid2">${F("full_name","Nome completo",{full:1,attr:'autocomplete="name"'})}${F("phone","Telefone / WhatsApp",{attr:'type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 90000-0000"'})}${F("zip_code","CEP",{attr:'inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"'})}${F("city","Cidade",{attr:'autocomplete="address-level2"'})}${F("address","Endereço",{attr:'autocomplete="street-address" placeholder="Rua, número, bairro"'})}
+          <button class="btn full" id="sv">Salvar meus dados</button></form></div></details>
+        <details class="ac-row"><summary><span class="ico">${IC(I.lock)}</span><span class="tx"><b>Senha</b><small>Troque quando quiser, sem precisar de email</small></span><span class="chev">${IC(I.chev)}</span></summary>
+          <div class="ac-body"><form id="pw" class="grid2"><div class="fld"><label for="np">Nova senha</label><input id="np" type="password" minlength="6" autocomplete="new-password" required></div><div class="fld"><label for="np2">Repita a senha</label><input id="np2" type="password" minlength="6" autocomplete="new-password" required></div>
+          <p class="err full" id="pe"></p><button class="pill full">Atualizar senha</button></form></div></details>
+        <a class="ac-row link" href="https://wa.me/5585987511775" target="_blank" rel="noopener"><span class="ico">${IC(I.chat)}</span><span class="tx"><b>Ajuda no WhatsApp</b><small>Fale com a Thau Luna Studio</small></span><span class="chev">${IC(I.chev)}</span></a>
+      </section>
+      <div class="ac-del"><button type="button" class="lnk" id="delBtn">Excluir minha conta</button><small>Apaga seu cadastro e seus dados. Os pedidos já feitos ficam guardados para o estúdio.</small></div>
     </div>`;
     const toBlob=f=>new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const s=Math.min(im.width,im.height),c=document.createElement("canvas");c.width=c.height=320;c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,320,320);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error("img")),"image/jpeg",.85)};im.onerror=()=>rej(new Error("img"));im.src=u});
     const setMeta=async url=>{const r=await sb.auth.updateUser({data:{avatar_url:url}});if(r.error)throw r.error;if(r.data?.user)user=r.data.user;navUser()};
