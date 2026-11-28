@@ -166,7 +166,7 @@ function sendOrder(n,c,o,payLine){const total=cart.reduce((a,i)=>a+T(i),0);
 }
 
 let ckData=null;
-const PXC=window.TL_CONFIG||{},PIXOK=!!PXC.PIX_KEY;
+const PXC=window.TL_CONFIG||{},PIXOK=!!PXC.PIX_KEY&&PXC.PIX_NO_CARRINHO===true;
 const STEPS=n=>`<ol class="steps">${["Carrinho","Pagamento","Confirmação"].map((t,i)=>`<li class="${i<n?"sdone":i===n?"on":""}">${t}</li>`).join("")}</ol>`;
 function freteVal(c){return FRETE.modo!=="desligado"&&freteInfo&&freteInfo.cep===c.replace(/\D/g,"")?freteInfo.valor:0}
 function showPay(n,c,o){

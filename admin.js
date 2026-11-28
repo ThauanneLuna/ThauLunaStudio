@@ -7,6 +7,9 @@ const D=d=>new Date(d).toLocaleDateString("pt-BR",{day:"2-digit",month:"short",y
 const wa=p=>{const d=String(p||"").replace(/\D/g,"");return d?`https://wa.me/${d.length<=11?"55"+d:d}`:""};
 const nm=o=>String(o.customer_name||"").trim()||o.customer_email||"(sem nome)";
 const ini=t=>((String(t||"").trim()[0])||"?").toUpperCase();
+const PX=window.TL_CONFIG||{};
+const pixMsg=(o,first)=>{const code=window.PIXLIB.payload({key:PX.PIX_KEY,name:PX.PIX_NAME,city:PX.PIX_CITY,amount:Number(o.total||0),txid:String(o.order_code||"").replace(/[^A-Za-z0-9]/g,"")});
+  return `Oi${first?` ${first}`:""}! Aqui é da Thau Luna Studio 💖 Pedido ${o.order_code} confirmado. Valor final: ${R(o.total)}.\n\nPix copia e cola:\n${code}\n\nChave Pix: ${PX.PIX_KEY}\n\nDepois de pagar, é só me mandar o comprovante por aqui 💖`};
 const rpc=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;return r.data};
 let tab="pedidos",filt="todos",q="",pre=null,orders=[],custs=[];
 function ask(title,text,ok,fn){const w=document.createElement("div");w.className="sheet-bg";
@@ -63,10 +66,12 @@ function openOrder(o,el){
    <div class="fld"><label>Status</label><div class="schips" id="sc">${FL.map(s=>`<button type="button" class="spill st-${s} ${o.status===s?"sel":""}" data-s="${s}">${lab(s)}</button>`).join("")}</div></div>
    <div class="ogrid"><div class="fld"><label>Transportadora</label><input data-k="carrier" value="${E(o.carrier||"")}"></div><div class="fld"><label>Código de rastreio</label><input data-k="tracking_code" value="${E(o.tracking_code||"")}"></div>
    <div class="fld full"><label>Link de rastreio</label><input data-k="tracking_url" value="${E(o.tracking_url||"")}" inputmode="url"></div><div class="fld full"><label>Observações</label><input data-k="notes" value="${E(o.notes||"")}"></div></div>
-   <div class="shf"><button class="btn" data-save>Salvar</button>${o.customer_phone?`<a class="pill" data-wa target="_blank" rel="noopener" href="#">Avisar no WhatsApp</a>`:""}<button class="dang" data-del>Excluir</button></div></div>`;
+   <div class="shf"><button class="btn" data-save>Salvar</button>${o.customer_phone?`<a class="pill" data-wa target="_blank" rel="noopener" href="#">Avisar no WhatsApp</a>`:""}${o.customer_phone&&PX.PIX_KEY&&window.PIXLIB?`<a class="pill" data-pix target="_blank" rel="noopener" href="#">Enviar Pix</a>`:""}<button class="dang" data-del>Excluir</button></div></div>`;
   document.body.appendChild(w);let st=o.status;const c=()=>w.remove(),g=k=>w.querySelector(`[data-k=${k}]`).value.trim();
   const wa_=()=>{const a=w.querySelector("[data-wa]");if(!a)return;const t=`Oi${first?` ${first}`:""}! Aqui é da Thau Luna Studio 💖 Pedido ${o.order_code}: ${MSG[st]}.${st==="enviado"&&(g("tracking_code")||g("tracking_url"))?` Rastreio: ${g("tracking_code")} ${g("tracking_url")}`:""}`;a.href=wa(o.customer_phone)+"?text="+encodeURIComponent(t)};
-  wa_();w.onclick=e=>{if(e.target===w)c()};w.querySelector("[data-x]").onclick=c;
+  wa_();
+  const px=w.querySelector("[data-pix]");if(px)px.addEventListener("click",()=>{px.href=wa(o.customer_phone)+"?text="+encodeURIComponent(pixMsg(o,first))});
+  w.onclick=e=>{if(e.target===w)c()};w.querySelector("[data-x]").onclick=c;
   w.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{st=b.dataset.s;w.querySelectorAll("[data-s]").forEach(x=>x.classList.toggle("sel",x===b));wa_()});
   w.querySelectorAll("[data-k]").forEach(i=>i.oninput=wa_);
   w.querySelector("[data-save]").onclick=async()=>{try{await rpc("admin_update_order",{p_id:o.id,p_status:st,p_tracking_code:g("tracking_code"),p_tracking_url:g("tracking_url"),p_carrier:g("carrier"),p_notes:g("notes")});
