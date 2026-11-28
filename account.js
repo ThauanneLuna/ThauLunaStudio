@@ -12,7 +12,8 @@ const FLOW=["recebido","em_producao","embalado","enviado","entregue"];
 const needCfg=()=>`<div class="page c"><h1>Conta</h1><p>O login ainda não foi conectado. Preencha <b>SUPABASE_URL</b> e <b>SUPABASE_KEY</b> no arquivo <code>config.js</code> para ativar.</p></div>`;
 const avUrl=u=>{const m=u?.user_metadata||{};return m.avatar_url||m.picture||""};
 const avLetter=u=>((u?.user_metadata?.full_name||u?.user_metadata?.name||u?.email||"?").trim()[0]||"?").toUpperCase();
-const avHTML=(u,c="av")=>avUrl(u)?`<img class="${c}" src="${E(avUrl(u))}" alt="" referrerpolicy="no-referrer">`:`<span class="${c}">${E(avLetter(u))}</span>`;
+const avHTML=(u,c="av")=>avUrl(u)?`<img class="${c}" src="${E(avUrl(u))}" alt="" referrerpolicy="no-referrer" onerror="var s=document.createElement('span');s.className='${c}';s.textContent='${E(avLetter(u))}';this.replaceWith(s)">`:`<span class="${c}">${E(avLetter(u))}</span>`;
+const loads=u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.naturalWidth>0);i.onerror=()=>r(false);i.src=u});
 function navUser(){const a=document.getElementById("acctBtn");if(!a)return;
   a.innerHTML=user?`${avHTML(user)}<span class="avn">Minha conta</span>`:"Entrar";a.href=user?"#/conta":"#/entrar";a.setAttribute("aria-label",user?"Minha conta":"Entrar")}
 if(HASH_ERR)setTimeout(()=>toast("Não foi possível entrar: "+decodeURIComponent(HASH_ERR.replace(/\+/g," "))),600);
@@ -25,12 +26,12 @@ window.ACCOUNT={
     if(!sb){el.innerHTML=needCfg();return}
     if(user){location.hash="#/conta";return}
     const t={login:"Entrar",signup:"Criar conta",forgot:"Recuperar senha"}[mode];
-    el.innerHTML=`<div class="page c"><h1>${t}</h1>${mode!=="forgot"?`<button type="button" class="gbtn" id="gg">${GSVG}Continuar com Google</button><div class="or"><span>ou use seu email</span></div>`:""}<form id="af" class="form">
+    el.innerHTML=`<div class="page c">${mode!=="forgot"?`<div class="seg"><button type="button" data-m="login" class="${mode==="login"?"on":""}">Entrar</button><button type="button" data-m="signup" class="${mode==="signup"?"on":""}">Criar conta</button></div>`:""}<h1>${mode==="login"?"Olá de novo!":t}</h1>${mode==="login"?`<p class="lead">Entre para ver seus pedidos e favoritos.</p>`:mode==="signup"?`<p class="lead">Leva menos de um minuto.</p>`:""}${mode!=="forgot"?`<button type="button" class="gbtn" id="gg">${GSVG}Continuar com Google</button><div class="or"><span>ou use seu email</span></div>`:""}<form id="af" class="form">
       ${mode==="signup"?`<label>Nome</label><input name="name" required>`:""}
       <label>Email</label><input name="email" type="email" required>
       ${mode!=="forgot"?`<label>Senha</label><input name="password" type="password" minlength="6" required>`:""}
       <p class="err" id="ae"></p><button class="btn">${t}</button></form>
-      <p class="links">${mode!=="login"?`<a href="#" data-m="login">Já tenho conta</a>`:`<a href="#" data-m="signup">Criar conta</a> · <a href="#" data-m="forgot">Esqueci a senha</a>`}</p></div>`;
+      <p class="links">${mode==="login"?`<a href="#" data-m="forgot">Esqueci a senha</a>`:mode==="forgot"?`<a href="#" data-m="login">Voltar para entrar</a>`:""}</p></div>`;
     const gg=el.querySelector("#gg");
     if(gg)gg.onclick=async()=>{gg.disabled=true;
       let r;try{r=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}})}catch(x){r={error:x}}
@@ -60,10 +61,12 @@ window.ACCOUNT={
     if(!sb){el.innerHTML=needCfg();return}
     if(!user){location.hash="#/entrar";return}
     el.innerHTML='<div class="acc"><p class="acc-load">Carregando sua conta…</p></div>';
-    const [pr,od]=await Promise.all([
+    const [pr,od,ad]=await Promise.all([
       sb.from("profiles").select("*").eq("id",user.id).maybeSingle(),
-      sb.from("orders").select("order_code,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false})]);
+      sb.from("orders").select("order_code,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
+      sb.rpc("is_admin")]);
     if(!user){return}
+    const isAdm=ad&&ad.data===true;
     const p=pr.data||{},orders=od.data||[],last=orders[0];
     const nome=(p.full_name||user.user_metadata?.full_name||"").trim(),first=nome.split(" ")[0];
     const since=new Date(user.created_at).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
@@ -72,7 +75,7 @@ window.ACCOUNT={
     el.innerHTML=`<div class="acc">
       <div class="acc-h"><div class="avwrap"><button type="button" class="avbtn" id="avBtn" aria-label="Alterar foto">${avHTML(user,"avatar")}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z"/></svg></span></button><input type="file" id="avFile" accept="image/*" hidden></div>
         <div class="acc-t"><span class="kick">Minha conta</span><h1>${first?`Olá, ${E(first)}!`:"Olá!"}</h1><p>${E(user.email)}<br><small>Cliente desde ${since}</small>${user.user_metadata?.avatar_url?`<br><button type="button" class="lnk" id="avRm">Remover foto</button>`:""}</p></div>
-        <button class="pill" id="so">Sair</button></div>
+        ${isAdm?'<a class="pill" href="#/admin">Painel da loja</a>':""}<button class="pill" id="so">Sair</button></div>
       <div class="acc-cards">
         <a class="acard" href="#/pedidos"><b>${orders.length}</b><span>${orders.length===1?"pedido":"pedidos"}</span><small>${last?`Último: ${(STATUS[last.status]||[last.status])[0]}`:"Nenhum ainda"}</small></a>
         <a class="acard" href="#/" id="goFav"><b>${nf}</b><span>${nf===1?"favorito":"favoritos"}</span><small>Ver meus favoritos</small></a>
@@ -92,7 +95,10 @@ window.ACCOUNT={
     fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(!f.type.startsWith("image/")){toast("Escolha uma imagem.");return}
       try{const b=await toBlob(f),path=`${user.id}/avatar.jpg`;
         const up=await sb.storage.from("avatars").upload(path,b,{upsert:true,contentType:"image/jpeg"});if(up.error)throw up.error;
-        await setMeta(sb.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?v="+Date.now());toast("Foto atualizada 💖");ACCOUNT.conta(el)}
+        let url=sb.storage.from("avatars").getPublicUrl(path).data.publicUrl+"?v="+Date.now();
+        if(!await loads(url)){const sg=await sb.storage.from("avatars").createSignedUrl(path,315360000);url=sg.data?.signedUrl||"";
+          if(!url||!await loads(url)){toast("A foto foi enviada, mas não abre. A pasta de fotos precisa estar pública (veja o ajuste no banco).");return}}
+        await setMeta(url);toast("Foto atualizada 💖");ACCOUNT.conta(el)}
       catch(x){toast("Não consegui enviar a foto. O armazenamento de fotos ainda não foi ativado.")}};
     const rm=el.querySelector("#avRm");if(rm)rm.onclick=async()=>{try{await sb.storage.from("avatars").remove([`${user.id}/avatar.jpg`]);await setMeta("");toast("Foto removida.");ACCOUNT.conta(el)}catch{toast("Não consegui remover a foto.")}};
     el.querySelector("#delBtn").onclick=()=>{const w=document.createElement("div");w.className="sheet-bg";
@@ -128,8 +134,8 @@ window.ACCOUNT={
     el.innerHTML=`<div class="page"><h1>Meus pedidos</h1><p>Acompanhe o status e o código de rastreio.</p>${(data||[]).length?data.map(o=>{
       const m=STATUS[o.status]||[o.status,""],i=FLOW.indexOf(o.status);
       return `<div class="order"><div class="oh"><b>${E(o.order_code)}</b><span>${new Date(o.created_at).toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"})}</span><b class="price">${R(o.total)}</b></div>
-      <p><b>${m[0]}</b> — ${m[1]}</p>${o.status!=="cancelado"?`<div class="flow">${FLOW.map((s,k)=>`<span class="${k<=i?"on":""}">${STATUS[s][0]}</span>`).join("")}</div>`:""}
-      <ul>${(o.items||[]).map(x=>`<li>${E(x.productName)}${x.variationName?` — ${E(x.variationName)}`:""} × ${x.quantity||1}</li>`).join("")}</ul>
+      <p class="ostat"><span class="spill st-${o.status}">${m[0]}</span> ${m[1]}</p>${o.status!=="cancelado"?`<div class="flow">${FLOW.map((s,k)=>`<span class="${k<=i?"on":""}">${STATUS[s][0]}</span>`).join("")}</div>`:""}
+      <div class="othumbs">${(o.items||[]).slice(0,4).map(x=>{const pr=(window.DATA?.products||[]).find(p=>p.name===x.productName),im=pr?.images?.[0];return im?`<img src="${im}" alt="">`:""}).join("")}</div><ul>${(o.items||[]).map(x=>`<li>${E(x.productName)}${x.variationName?` — ${E(x.variationName)}`:""} × ${x.quantity||1}</li>`).join("")}</ul>
       ${o.tracking_code?`<p>Rastreio: <b>${E(o.tracking_code)}</b>${o.tracking_url?` · <a href="${E(o.tracking_url)}" target="_blank" rel="noopener">acompanhar</a>`:""}</p>`:""}</div>`}).join(""):"<p>Você ainda não tem pedidos. 🌙</p>"}</div>`;
   },
   reset(el){
