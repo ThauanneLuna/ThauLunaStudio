@@ -594,3 +594,31 @@ a.ac-row{background:#fff;border-radius:22px;box-shadow:var(--sh)}
 .ac-del small{color:var(--soft);font-size:.74rem;max-width:34em}
 @media(max-width:560px){.ac-hero{border-radius:28px}.ac-tile{padding:12px 6px}.ac-tile b{font-size:1.6rem}.ac-steps li{font-size:.6rem}.ac-body .grid2{grid-template-columns:1fr}}
 @media(max-width:768px){.ac2{padding-bottom:120px}}
+
+/* ---- Painel da loja: paleta Thau Luna (cereja, goiaba, suave, névoa, champagne, creme) ---- */
+.adm{--at:#7A2E40;--at2:#94505E}
+.adm h1,.adm .sh-code{color:var(--at)}
+.adm .kick{background:var(--sec);color:var(--pri-d)}
+.adm-tabs button.on{background:var(--pri-d);border-color:var(--pri-d);color:#fff}
+.kc.dark{background:var(--pri-d);color:#fff}
+.kc.rose{background:var(--acc);color:var(--at)}
+.kc.rose .kbar{background:#7a2e4026}.kc.rose .kbar i{background:var(--pri-d)}
+.kc.sand{background:var(--mut);color:var(--at)}
+.kc.sand .kbar{background:#7a2e4026}.kc.sand .kbar i{background:var(--pri-d)}
+.kc.white{background:#fff;color:var(--at)}
+.om b,.orr b,.its .tt,.who b{color:var(--at)}
+.om small,.who p,.its small,.sh-h small{color:var(--at2)}
+.om small a{color:var(--pri-d)}
+.oi{background:var(--sec);color:var(--pri-d)}
+.oi.av2,.wh-av{background:var(--pri-d);color:#fff}
+.prog i{background:var(--sec)}.prog i.on{background:var(--pri-d)}
+button.orow:hover{background:var(--bg)}
+.st-recebido{background:var(--mut);color:var(--at)}
+.st-em_producao{background:var(--acc);color:var(--at)}
+.st-embalado{background:var(--sec);color:#9C4053}
+.st-enviado{background:var(--pri);color:#fff}
+.st-entregue{background:var(--pri-d);color:#fff}
+.st-cancelado{background:#fff;color:var(--at2);box-shadow:inset 0 0 0 1px var(--bd)}
+.schips .spill.sel{border-color:var(--pri-d)}
+.its li{border-bottom-color:var(--bd)}
+.adm .seg button.on{background:var(--pri-d)}

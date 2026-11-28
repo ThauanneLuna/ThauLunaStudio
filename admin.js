@@ -5,6 +5,8 @@ const lab=s=>(STATUS[s]||[s])[0];
 const Ds=d=>new Date(d).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}).replace(".","");
 const D=d=>new Date(d).toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
 const wa=p=>{const d=String(p||"").replace(/\D/g,"");return d?`https://wa.me/${d.length<=11?"55"+d:d}`:""};
+const nm=o=>String(o.customer_name||"").trim()||o.customer_email||"(sem nome)";
+const ini=t=>((String(t||"").trim()[0])||"?").toUpperCase();
 const rpc=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;return r.data};
 let tab="pedidos",filt="todos",q="",pre=null,orders=[],custs=[];
 function ask(title,text,ok,fn){const w=document.createElement("div");w.className="sheet-bg";
@@ -45,9 +47,9 @@ function paint(el){
   const body=el.querySelector("#adBody");({pedidos:pPed,novo:pNovo,clientes:pCli})[tab](body,el)}
 
 function openOrder(o,el){
-  const w=document.createElement("div");w.className="sheet-bg";const first=(o.customer_name||"").split(" ")[0]||"";
+  const w=document.createElement("div");w.className="sheet-bg";const first=String(o.customer_name||"").trim().split(" ")[0]||"";
   w.innerHTML=`<div class="sheet big" role="dialog" aria-modal="true"><div class="sh-h"><div><b class="sh-code">${E(o.order_code)}</b><small>${D(o.created_at)}</small></div><button class="x2" data-x aria-label="Fechar">✕</button></div>
-   <div class="who"><div class="wh-av">${E((o.customer_name||o.customer_email||"?").trim()[0].toUpperCase())}</div><div><b>${E(o.customer_name||"(sem nome)")}</b><p>${E(o.customer_email||"")}${o.customer_phone?` · ${E(o.customer_phone)}`:""}</p></div></div>
+   <div class="who"><div class="wh-av">${E(ini(nm(o)))}</div><div><b>${E(nm(o))}</b><p>${E(o.customer_email||"")}${o.customer_phone?` · ${E(o.customer_phone)}`:""}</p></div></div>
    <ul class="its">${(o.items||[]).map(x=>`<li><span>${x.quantity||1}× ${E(x.productName||"")}${x.variationName?` — ${E(x.variationName)}`:""}${x.details?`<small>${E(x.details)}</small>`:""}</span></li>`).join("")}<li class="tt"><span>Total</span><b>${R(o.total)}</b></li></ul>
    <div class="fld"><label>Status</label><div class="schips" id="sc">${FL.map(s=>`<button type="button" class="spill st-${s} ${o.status===s?"sel":""}" data-s="${s}">${lab(s)}</button>`).join("")}</div></div>
    <div class="ogrid"><div class="fld"><label>Transportadora</label><input data-k="carrier" value="${E(o.carrier||"")}"></div><div class="fld"><label>Código de rastreio</label><input data-k="tracking_code" value="${E(o.tracking_code||"")}"></div>
@@ -63,12 +65,12 @@ function openOrder(o,el){
   w.querySelector("[data-del]").onclick=()=>ask("Excluir este pedido?","O pedido some também para a cliente. Não dá para desfazer.","Excluir",async()=>{try{await rpc("admin_delete_order",{p_id:o.id});orders=orders.filter(x=>x.id!==o.id);c();paint(el);toast("Pedido excluído.")}catch(x){fail(x)}})}
 
 function pPed(b,el){
-  const base=orders.filter(o=>inPer(o)&&(!q||[o.order_code,o.customer_name,o.customer_email].join(" ").toLowerCase().includes(q.toLowerCase())));
+  const base=orders.filter(o=>inPer(o)&&(!q||[o.order_code,o.customer_name||"",o.customer_email||"",o.customer_phone||""].join(" ").toLowerCase().includes(q.toLowerCase())));
   const list=base.filter(o=>filt==="todos"||o.status===filt);
-  b.innerHTML=`<div class="adm-bar"><input id="aq" type="search" placeholder="Buscar por código, nome ou email" value="${E(q)}">
+  b.innerHTML=`<div class="adm-bar"><input id="aq" type="search" placeholder="Buscar por código, nome, e-mail ou telefone" value="${E(q)}">
    <div class="perx">${[["todos","Tudo"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"]].map(([k,l])=>`<button class="${per===k?"on":""}" data-p="${k}">${l}</button>`).join("")}</div>
    <div class="chipsx">${["todos",...FL].map(s=>`<button class="${filt===s?"on":""}" data-f="${s}">${s==="todos"?"Todos":lab(s)} <em>${s==="todos"?base.length:base.filter(o=>o.status===s).length}</em></button>`).join("")}</div></div>
-   ${list.length?`<div class="olist">${list.map(o=>`<button class="orow" data-id="${o.id}"><span class="oi st-${o.status}">${ICO}</span><span class="om"><b>${E(o.customer_name||o.customer_email||"(sem nome)")}</b><small>${E(o.order_code)} · ${Ds(o.created_at)}</small><small>${E(sumItems(o))}</small>${prog(o.status)}</span><span class="orr"><b>${R(o.total)}</b>${pill(o.status)}</span></button>`).join("")}</div>`:'<p class="adm-empty">Nenhum pedido por aqui.</p>'}`;
+   ${list.length?`<div class="olist">${list.map(o=>`<button class="orow" data-id="${o.id}"><span class="oi st-${o.status}">${ICO}</span><span class="om"><b>${E(nm(o))}</b><small>${E(o.order_code)} · ${Ds(o.created_at)}</small><small>${E(sumItems(o))}</small>${prog(o.status)}</span><span class="orr"><b>${R(o.total)}</b>${pill(o.status)}</span></button>`).join("")}</div>`:'<p class="adm-empty">Nenhum pedido por aqui.</p>'}`;
   b.querySelector("#aq").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;pPed(b,el);const n=b.querySelector("#aq");n.focus();n.setSelectionRange(p,p)};
   b.querySelectorAll("[data-f]").forEach(x=>x.onclick=()=>{filt=x.dataset.f;pPed(b,el)});
   b.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>{per=x.dataset.p;pPed(b,el)});
@@ -76,8 +78,8 @@ function pPed(b,el){
 
 function pCli(b){
   b.innerHTML=`<div class="adm-bar"><input id="cq" type="search" placeholder="Buscar cliente por nome ou email"></div><div id="cl" class="olist"></div>`;
-  const draw=()=>{const t=b.querySelector("#cq").value.toLowerCase();const l=custs.filter(c=>[c.name,c.email].join(" ").toLowerCase().includes(t));
-    b.querySelector("#cl").innerHTML=l.length?l.map(c=>`<div class="orow cli2"><span class="oi av2">${E(((c.name||c.email||"?").trim()[0]||"?").toUpperCase())}</span><span class="om"><b>${E(c.name||"(sem nome)")}</b><small>${E(c.email||"")}</small><small>${c.phone?`<a href="${wa(c.phone)}" target="_blank" rel="noopener">${E(c.phone)}</a>`:"sem telefone"}${c.city?` · ${E(c.city)}`:""}</small></span><span class="orr"><span class="spill st-recebido">${c.orders_count} ${c.orders_count==1?"pedido":"pedidos"}</span><button class="pill" data-n="${c.id}">Criar pedido</button></span></div>`).join(""):'<p class="adm-empty">Nenhum cliente encontrado.</p>';
+  const draw=()=>{const t=b.querySelector("#cq").value.toLowerCase();const l=custs.filter(c=>[c.name||"",c.email||"",c.phone||""].join(" ").toLowerCase().includes(t));
+    b.querySelector("#cl").innerHTML=l.length?l.map(c=>`<div class="orow cli2"><span class="oi av2">${E(ini(c.name||c.email))}</span><span class="om"><b>${E(String(c.name||"").trim()||"(sem nome)")}</b><small>${E(c.email||"")}</small><small>${c.phone?`<a href="${wa(c.phone)}" target="_blank" rel="noopener">${E(c.phone)}</a>`:"sem telefone"}${c.city?` · ${E(c.city)}`:""}</small></span><span class="orr"><span class="spill st-recebido">${c.orders_count||0} ${(c.orders_count||0)==1?"pedido":"pedidos"}</span><button class="pill" data-n="${c.id}">Criar pedido</button></span></div>`).join(""):'<p class="adm-empty">Nenhum cliente encontrado.</p>';
     b.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{pre=x.dataset.n;tab="novo";paint(document.getElementById("view"))})};
   b.querySelector("#cq").oninput=draw;draw()}
 
@@ -95,6 +97,7 @@ function pNovo(b,el){
   b.querySelector("#addr").onclick=()=>{const t=document.createElement("div");t.innerHTML=row();const r=t.firstChild;b.querySelector("#its").appendChild(r);wire(r);calc()};
   b.querySelector("#nf").onsubmit=async e=>{e.preventDefault();const ne=b.querySelector("#ne");ne.textContent="";
     const items=[...b.querySelectorAll(".irow")].map(r=>{const p=P.find(x=>x.slug===r.querySelector(".ip").value),v=p.variations.find(x=>x.id===r.querySelector(".iv").value);return{productName:p.name,variationName:v.name,quantity:+r.querySelector(".iq").value||1,unitPrice:v.price,details:r.querySelector(".id").value.trim()}});
+    if(!b.querySelector("#nc").value){ne.textContent="Escolha a cliente.";return}
     try{const code=await rpc("admin_create_order",{p_user:b.querySelector("#nc").value,p_items:items,p_total:+b.querySelector("#nt").value,p_notes:b.querySelector("#nn").value.trim()});
       toast(`Pedido ${code} criado 💖`);pre=null;tab="pedidos";render(el)}catch(x){ne.textContent=x.message||"Erro";fail(x)}}}
 window.ADMIN={render};
