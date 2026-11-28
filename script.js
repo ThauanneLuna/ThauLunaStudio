@@ -214,7 +214,7 @@ window.route=function(){
   closeAll();
   if(!r){home.hidden=false;v.hidden=true;document.title="Thau Luna Studio — Onde cada detalhe conta!";return}
   home.hidden=true;v.hidden=false;scrollTo(0,0);
-  const A=window.ACCOUNT,acc={entrar:A.entrar,conta:A.conta,pedidos:A.pedidos,"reset-password":A.reset};
+  const A=window.ACCOUNT,acc={entrar:A.entrar,conta:A.conta,pedidos:A.pedidos,"reset-password":A.reset,admin:el=>window.ADMIN.render(el)};
   if(r==="carrinho"){v.innerHTML=CART_SKEL;paintCart();document.title="Carrinho — Thau Luna Studio";return}
   if(acc[r])acc[r](v);
   else if(window.PAGES[r])v.innerHTML=window.PAGES[r];

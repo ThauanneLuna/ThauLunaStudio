@@ -61,10 +61,12 @@ window.ACCOUNT={
     if(!sb){el.innerHTML=needCfg();return}
     if(!user){location.hash="#/entrar";return}
     el.innerHTML='<div class="acc"><p class="acc-load">Carregando sua conta…</p></div>';
-    const [pr,od]=await Promise.all([
+    const [pr,od,ad]=await Promise.all([
       sb.from("profiles").select("*").eq("id",user.id).maybeSingle(),
-      sb.from("orders").select("order_code,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false})]);
+      sb.from("orders").select("order_code,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false}),
+      sb.rpc("is_admin")]);
     if(!user){return}
+    const isAdm=ad&&ad.data===true;
     const p=pr.data||{},orders=od.data||[],last=orders[0];
     const nome=(p.full_name||user.user_metadata?.full_name||"").trim(),first=nome.split(" ")[0];
     const since=new Date(user.created_at).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
@@ -73,7 +75,7 @@ window.ACCOUNT={
     el.innerHTML=`<div class="acc">
       <div class="acc-h"><div class="avwrap"><button type="button" class="avbtn" id="avBtn" aria-label="Alterar foto">${avHTML(user,"avatar")}<span class="cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z"/></svg></span></button><input type="file" id="avFile" accept="image/*" hidden></div>
         <div class="acc-t"><span class="kick">Minha conta</span><h1>${first?`Olá, ${E(first)}!`:"Olá!"}</h1><p>${E(user.email)}<br><small>Cliente desde ${since}</small>${user.user_metadata?.avatar_url?`<br><button type="button" class="lnk" id="avRm">Remover foto</button>`:""}</p></div>
-        <button class="pill" id="so">Sair</button></div>
+        ${isAdm?'<a class="pill" href="#/admin">Painel da loja</a>':""}<button class="pill" id="so">Sair</button></div>
       <div class="acc-cards">
         <a class="acard" href="#/pedidos"><b>${orders.length}</b><span>${orders.length===1?"pedido":"pedidos"}</span><small>${last?`Último: ${(STATUS[last.status]||[last.status])[0]}`:"Nenhum ainda"}</small></a>
         <a class="acard" href="#/" id="goFav"><b>${nf}</b><span>${nf===1?"favorito":"favoritos"}</span><small>Ver meus favoritos</small></a>
