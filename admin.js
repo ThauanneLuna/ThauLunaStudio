@@ -32,18 +32,27 @@ async function render(el){
   try{[orders,custs]=await Promise.all([rpc("admin_orders"),rpc("admin_customers")])}catch(x){el.innerHTML=`<div class="page c"><h1>Painel da loja</h1><p class="err">${E(/function|schema cache|could not find/i.test(x.message||"")?"O painel ainda não foi ativado no banco (rode o supabase-admin.sql).":x.message)}</p></div>`;return}
   paint(el)}
 
+const si=p=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const QT=[["recebido","Recebidos",'<path d="M4 5h16v11H9l-5 4V5z"/>'],["em_producao","Em produção",'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'],["embalado","Embalados",'<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>'],["enviado","Enviados",'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>']];
+const COL={recebido:"#EEC3C7",em_producao:"#E2A3AC",embalado:"#D68491",enviado:"#C85E71",entregue:"#A94558"};
+
 function paint(el){
   const live=orders.filter(o=>o.status!=="cancelado"),cnt=s=>orders.filter(o=>o.status===s).length;
-  const and=cnt("recebido")+cnt("em_producao"),rev=live.reduce((a,o)=>a+Number(o.total||0),0),tot=Math.max(orders.length,1);
+  const and=cnt("recebido")+cnt("em_producao"),rev=live.reduce((a,o)=>a+Number(o.total||0),0);
   const first=((user.user_metadata?.full_name||user.user_metadata?.name||"")+"").trim().split(" ")[0];
+  const n=FLOW5.map(cnt),sum=n.reduce((a,b)=>a+b,0);let acc=0;
+  const stops=sum?FLOW5.map((s,i)=>{const from=acc/sum*100;acc+=n[i];return `${COL[s]} ${from}% ${acc/sum*100}%`}).join(","):"#F7DCDC 0 100%";
   el.innerHTML=`<div class="adm"><div class="adm-h"><div><span class="kick">Painel da loja</span><h1>Olá${first?`, ${E(first)}`:""}!</h1><p class="sub">Aqui está o resumo do estúdio.</p></div></div>
+  <section class="hero-card"><div class="hc-top"><span>Faturamento</span><span class="hc-chip">${live.length} ${live.length===1?"pedido":"pedidos"}</span></div>
+    <b class="hc-amt">${R(rev)}</b><small class="hc-sub">sem contar pedidos cancelados</small>
+    <div class="hc-row"><div><small>Em andamento</small><b>${and}</b></div><div><small>Entregues</small><b>${cnt("entregue")}</b></div><div><small>Cancelados</small><b>${cnt("cancelado")}</b></div></div></section>
+  <div class="qtiles">${QT.map(([k,l,p])=>`<button type="button" class="qt" data-qf="${k}"><span class="qi">${si(p)}</span><b>${cnt(k)}</b><small>${l}</small></button>`).join("")}</div>
+  <section class="ov"><div class="donut" style="background:conic-gradient(${stops})" role="img" aria-label="Pedidos por status"><span><b>${sum}</b><small>pedidos</small></span></div>
+    <ul class="leg">${FLOW5.map((s,i)=>`<li><i style="background:${COL[s]}"></i><span>${lab(s)}</span><b>${n[i]}</b></li>`).join("")}</ul></section>
   <div class="adm-tabs" role="tablist">${[["pedidos","Pedidos"],["novo","Novo pedido"],["clientes","Clientes"]].map(([k,l])=>`<button role="tab" class="${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("")}</div>
-  <div class="kcards"><div class="kc dark"><span>Em andamento</span><b>${and}</b><div class="kbar"><i style="width:${Math.round(and/tot*100)}%"></i></div><small>${and} de ${orders.length} pedidos</small></div>
-   <div class="kc rose"><span>Prontos para enviar</span><b>${cnt("embalado")}</b><div class="kbar"><i style="width:${Math.round(cnt("embalado")/tot*100)}%"></i></div><small>embalados</small></div>
-   <div class="kc sand"><span>Entregues</span><b>${cnt("entregue")}</b><div class="kbar"><i style="width:${Math.round(cnt("entregue")/tot*100)}%"></i></div><small>${cnt("enviado")} a caminho</small></div>
-   <div class="kc white"><span>Faturamento</span><b>${R(rev)}</b><small>${live.length} pedidos (sem cancelados)</small></div></div>
   <div id="adBody"></div></div>`;
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;paint(el)});
+  el.querySelectorAll("[data-qf]").forEach(b=>b.onclick=()=>{tab="pedidos";filt=b.dataset.qf;per="todos";q="";paint(el);el.querySelector(".adm-tabs").scrollIntoView({behavior:"smooth",block:"start"})});
   const body=el.querySelector("#adBody");({pedidos:pPed,novo:pNovo,clientes:pCli})[tab](body,el)}
 
 function openOrder(o,el){
