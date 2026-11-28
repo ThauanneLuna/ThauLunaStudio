@@ -2,6 +2,7 @@
 (()=>{
 const FL=["recebido","em_producao","embalado","enviado","entregue","cancelado"];
 const lab=s=>(STATUS[s]||[s])[0];
+const Ds=d=>new Date(d).toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}).replace(".","");
 const D=d=>new Date(d).toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"});
 const wa=p=>{const d=String(p||"").replace(/\D/g,"");return d?`https://wa.me/${d.length<=11?"55"+d:d}`:""};
 const rpc=async(n,a)=>{const r=await sb.rpc(n,a);if(r.error)throw r.error;return r.data};
@@ -10,6 +11,15 @@ function ask(title,text,ok,fn){const w=document.createElement("div");w.className
   w.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><h3>${E(title)}</h3><p>${E(text)}</p><div class="srow"><button class="pill" data-x>Cancelar</button><button class="btn dang2" data-ok>${E(ok)}</button></div></div>`;
   document.body.appendChild(w);const c=()=>w.remove();w.onclick=e=>{if(e.target===w)c()};w.querySelector("[data-x]").onclick=c;w.querySelector("[data-ok]").onclick=async()=>{c();await fn()}}
 const fail=x=>toast(/forbidden|42501/i.test(x.message||"")?"Sem permissão de admin.":/function|schema cache|could not find/i.test(x.message||"")?"O painel ainda não foi ativado no banco (rode o supabase-admin.sql).":"Erro: "+(x.message||x));
+
+const FLOW5=["recebido","em_producao","embalado","enviado","entregue"];
+const ICO='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg>';
+const pill=s=>`<span class="spill st-${s}">${lab(s)}</span>`;
+const prog=s=>`<div class="prog" aria-hidden="true">${FLOW5.map((x,i)=>`<i class="${s!=="cancelado"&&i<=FLOW5.indexOf(s)?"on":""}"></i>`).join("")}</div>`;
+const sumItems=o=>{const it=o.items||[];if(!it.length)return "Sem itens";return `${it[0].quantity||1}× ${it[0].productName||""}${it.length>1?` +${it.length-1}`:""}`};
+let per="todos";
+const inPer=o=>{if(per==="todos")return true;const d=new Date(o.created_at),n=new Date();if(per==="hoje")return d.toDateString()===n.toDateString();return (n-d)/864e5<=(+per)};
+const MSG={recebido:"recebemos o seu pedido com muito carinho",em_producao:"o seu pedido já está em produção",embalado:"o seu pedido está embaladinho e pronto para envio",enviado:"o seu pedido foi enviado",entregue:"o seu pedido foi entregue. Esperamos que você ame!",cancelado:"o seu pedido foi cancelado"};
 
 async function render(el){
   if(!sb){el.innerHTML=needCfg();return}
@@ -21,37 +31,54 @@ async function render(el){
   paint(el)}
 
 function paint(el){
-  const cnt=s=>orders.filter(o=>o.status===s).length;
-  el.innerHTML=`<div class="adm"><div class="adm-h"><div><span class="kick">Painel da loja</span><h1>Olá, admin</h1></div><a class="pill" href="#/conta">Minha conta</a></div>
-  <div class="adm-stats"><div><b>${orders.length}</b><span>pedidos</span></div><div><b>${cnt("recebido")+cnt("em_producao")}</b><span>em andamento</span></div><div><b>${cnt("enviado")}</b><span>enviados</span></div><div><b>${custs.length}</b><span>clientes</span></div></div>
-  <div class="adm-tabs" role="tablist">${[["pedidos","Pedidos"],["novo","Novo pedido"],["clientes","Clientes"]].map(([k,l])=>`<button role="tab" class="${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("")}</div><div id="adBody"></div></div>`;
+  const live=orders.filter(o=>o.status!=="cancelado"),cnt=s=>orders.filter(o=>o.status===s).length;
+  const and=cnt("recebido")+cnt("em_producao"),rev=live.reduce((a,o)=>a+Number(o.total||0),0),tot=Math.max(orders.length,1);
+  const first=((user.user_metadata?.full_name||user.user_metadata?.name||"")+"").trim().split(" ")[0];
+  el.innerHTML=`<div class="adm"><div class="adm-h"><div><span class="kick">Painel da loja</span><h1>Olá${first?`, ${E(first)}`:""}!</h1><p class="sub">Aqui está o resumo do estúdio.</p></div></div>
+  <div class="adm-tabs" role="tablist">${[["pedidos","Pedidos"],["novo","Novo pedido"],["clientes","Clientes"]].map(([k,l])=>`<button role="tab" class="${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("")}</div>
+  <div class="kcards"><div class="kc dark"><span>Em andamento</span><b>${and}</b><div class="kbar"><i style="width:${Math.round(and/tot*100)}%"></i></div><small>${and} de ${orders.length} pedidos</small></div>
+   <div class="kc rose"><span>Prontos para enviar</span><b>${cnt("embalado")}</b><div class="kbar"><i style="width:${Math.round(cnt("embalado")/tot*100)}%"></i></div><small>embalados</small></div>
+   <div class="kc sand"><span>Entregues</span><b>${cnt("entregue")}</b><div class="kbar"><i style="width:${Math.round(cnt("entregue")/tot*100)}%"></i></div><small>${cnt("enviado")} a caminho</small></div>
+   <div class="kc white"><span>Faturamento</span><b>${R(rev)}</b><small>${live.length} pedidos (sem cancelados)</small></div></div>
+  <div id="adBody"></div></div>`;
   el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;paint(el)});
   const body=el.querySelector("#adBody");({pedidos:pPed,novo:pNovo,clientes:pCli})[tab](body,el)}
 
+function openOrder(o,el){
+  const w=document.createElement("div");w.className="sheet-bg";const first=(o.customer_name||"").split(" ")[0]||"";
+  w.innerHTML=`<div class="sheet big" role="dialog" aria-modal="true"><div class="sh-h"><div><b class="sh-code">${E(o.order_code)}</b><small>${D(o.created_at)}</small></div><button class="x2" data-x aria-label="Fechar">✕</button></div>
+   <div class="who"><div class="wh-av">${E((o.customer_name||o.customer_email||"?").trim()[0].toUpperCase())}</div><div><b>${E(o.customer_name||"(sem nome)")}</b><p>${E(o.customer_email||"")}${o.customer_phone?` · ${E(o.customer_phone)}`:""}</p></div></div>
+   <ul class="its">${(o.items||[]).map(x=>`<li><span>${x.quantity||1}× ${E(x.productName||"")}${x.variationName?` — ${E(x.variationName)}`:""}${x.details?`<small>${E(x.details)}</small>`:""}</span></li>`).join("")}<li class="tt"><span>Total</span><b>${R(o.total)}</b></li></ul>
+   <div class="fld"><label>Status</label><div class="schips" id="sc">${FL.map(s=>`<button type="button" class="spill st-${s} ${o.status===s?"sel":""}" data-s="${s}">${lab(s)}</button>`).join("")}</div></div>
+   <div class="ogrid"><div class="fld"><label>Transportadora</label><input data-k="carrier" value="${E(o.carrier||"")}"></div><div class="fld"><label>Código de rastreio</label><input data-k="tracking_code" value="${E(o.tracking_code||"")}"></div>
+   <div class="fld full"><label>Link de rastreio</label><input data-k="tracking_url" value="${E(o.tracking_url||"")}" inputmode="url"></div><div class="fld full"><label>Observações</label><input data-k="notes" value="${E(o.notes||"")}"></div></div>
+   <div class="shf"><button class="btn" data-save>Salvar</button>${o.customer_phone?`<a class="pill" data-wa target="_blank" rel="noopener" href="#">Avisar no WhatsApp</a>`:""}<button class="dang" data-del>Excluir</button></div></div>`;
+  document.body.appendChild(w);let st=o.status;const c=()=>w.remove(),g=k=>w.querySelector(`[data-k=${k}]`).value.trim();
+  const wa_=()=>{const a=w.querySelector("[data-wa]");if(!a)return;const t=`Oi${first?` ${first}`:""}! Aqui é da Thau Luna Studio 💖 Pedido ${o.order_code}: ${MSG[st]}.${st==="enviado"&&(g("tracking_code")||g("tracking_url"))?` Rastreio: ${g("tracking_code")} ${g("tracking_url")}`:""}`;a.href=wa(o.customer_phone)+"?text="+encodeURIComponent(t)};
+  wa_();w.onclick=e=>{if(e.target===w)c()};w.querySelector("[data-x]").onclick=c;
+  w.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{st=b.dataset.s;w.querySelectorAll("[data-s]").forEach(x=>x.classList.toggle("sel",x===b));wa_()});
+  w.querySelectorAll("[data-k]").forEach(i=>i.oninput=wa_);
+  w.querySelector("[data-save]").onclick=async()=>{try{await rpc("admin_update_order",{p_id:o.id,p_status:st,p_tracking_code:g("tracking_code"),p_tracking_url:g("tracking_url"),p_carrier:g("carrier"),p_notes:g("notes")});
+    Object.assign(o,{status:st,tracking_code:g("tracking_code"),tracking_url:g("tracking_url"),carrier:g("carrier"),notes:g("notes")});c();paint(el);toast("Pedido atualizado 💖")}catch(x){fail(x)}};
+  w.querySelector("[data-del]").onclick=()=>ask("Excluir este pedido?","O pedido some também para a cliente. Não dá para desfazer.","Excluir",async()=>{try{await rpc("admin_delete_order",{p_id:o.id});orders=orders.filter(x=>x.id!==o.id);c();paint(el);toast("Pedido excluído.")}catch(x){fail(x)}})}
+
 function pPed(b,el){
-  const list=orders.filter(o=>(filt==="todos"||o.status===filt)&&(!q||[o.order_code,o.customer_name,o.customer_email].join(" ").toLowerCase().includes(q.toLowerCase())));
-  b.innerHTML=`<div class="adm-bar"><input id="aq" type="search" placeholder="Buscar por código, nome ou email" value="${E(q)}"><div class="chipsx">${["todos",...FL].map(s=>`<button class="${filt===s?"on":""}" data-f="${s}">${s==="todos"?"Todos":lab(s)}</button>`).join("")}</div></div>
-  ${list.length?list.map(o=>`<article class="ord" data-id="${o.id}"><div class="oh"><b>${E(o.order_code)}</b><span>${D(o.created_at)}</span><b class="price">${R(o.total)}</b></div>
-   <p class="cu"><b>${E(o.customer_name||"(sem nome)")}</b> · ${E(o.customer_email||"")}${o.customer_phone?` · <a href="${wa(o.customer_phone)}" target="_blank" rel="noopener">${E(o.customer_phone)}</a>`:""}</p>
-   <ul>${(o.items||[]).map(x=>`<li>${x.quantity||1}× ${E(x.productName||"")}${x.variationName?` — ${E(x.variationName)}`:""}${x.details?`<small>${E(x.details)}</small>`:""}</li>`).join("")}</ul>
-   <div class="ogrid"><div class="fld"><label>Status</label><select data-k="status">${FL.map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${lab(s)}</option>`).join("")}</select></div>
-   <div class="fld"><label>Transportadora</label><input data-k="carrier" value="${E(o.carrier||"")}"></div>
-   <div class="fld"><label>Código de rastreio</label><input data-k="tracking_code" value="${E(o.tracking_code||"")}"></div>
-   <div class="fld"><label>Link de rastreio</label><input data-k="tracking_url" value="${E(o.tracking_url||"")}" inputmode="url"></div>
-   <div class="fld full"><label>Observações</label><input data-k="notes" value="${E(o.notes||"")}"></div></div>
-   <div class="oact"><button class="btn sm" data-save>Salvar</button><button class="dang" data-del>Excluir</button></div></article>`).join(""):'<p class="adm-empty">Nenhum pedido por aqui.</p>'}`;
+  const base=orders.filter(o=>inPer(o)&&(!q||[o.order_code,o.customer_name,o.customer_email].join(" ").toLowerCase().includes(q.toLowerCase())));
+  const list=base.filter(o=>filt==="todos"||o.status===filt);
+  b.innerHTML=`<div class="adm-bar"><input id="aq" type="search" placeholder="Buscar por código, nome ou email" value="${E(q)}">
+   <div class="perx">${[["todos","Tudo"],["hoje","Hoje"],["7","7 dias"],["30","30 dias"]].map(([k,l])=>`<button class="${per===k?"on":""}" data-p="${k}">${l}</button>`).join("")}</div>
+   <div class="chipsx">${["todos",...FL].map(s=>`<button class="${filt===s?"on":""}" data-f="${s}">${s==="todos"?"Todos":lab(s)} <em>${s==="todos"?base.length:base.filter(o=>o.status===s).length}</em></button>`).join("")}</div></div>
+   ${list.length?`<div class="olist">${list.map(o=>`<button class="orow" data-id="${o.id}"><span class="oi st-${o.status}">${ICO}</span><span class="om"><b>${E(o.customer_name||o.customer_email||"(sem nome)")}</b><small>${E(o.order_code)} · ${Ds(o.created_at)}</small><small>${E(sumItems(o))}</small>${prog(o.status)}</span><span class="orr"><b>${R(o.total)}</b>${pill(o.status)}</span></button>`).join("")}</div>`:'<p class="adm-empty">Nenhum pedido por aqui.</p>'}`;
   b.querySelector("#aq").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;pPed(b,el);const n=b.querySelector("#aq");n.focus();n.setSelectionRange(p,p)};
   b.querySelectorAll("[data-f]").forEach(x=>x.onclick=()=>{filt=x.dataset.f;pPed(b,el)});
-  b.querySelectorAll(".ord").forEach(c=>{const id=c.dataset.id,g=k=>c.querySelector(`[data-k=${k}]`).value.trim();
-    c.querySelector("[data-save]").onclick=async()=>{try{await rpc("admin_update_order",{p_id:id,p_status:g("status"),p_tracking_code:g("tracking_code"),p_tracking_url:g("tracking_url"),p_carrier:g("carrier"),p_notes:g("notes")});
-      const o=orders.find(x=>x.id===id);Object.assign(o,{status:g("status"),tracking_code:g("tracking_code"),tracking_url:g("tracking_url"),carrier:g("carrier"),notes:g("notes")});toast("Pedido atualizado 💖")}catch(x){fail(x)}};
-    c.querySelector("[data-del]").onclick=()=>ask("Excluir este pedido?","O pedido some também para a cliente. Não dá para desfazer.","Excluir",async()=>{try{await rpc("admin_delete_order",{p_id:id});orders=orders.filter(x=>x.id!==id);paint(el);toast("Pedido excluído.")}catch(x){fail(x)}})})}
+  b.querySelectorAll("[data-p]").forEach(x=>x.onclick=()=>{per=x.dataset.p;pPed(b,el)});
+  b.querySelectorAll(".orow").forEach(r=>r.onclick=()=>openOrder(orders.find(o=>o.id===r.dataset.id),el))}
 
 function pCli(b){
-  b.innerHTML=`<div class="adm-bar"><input id="cq" type="search" placeholder="Buscar cliente por nome ou email"></div><div id="cl"></div>`;
+  b.innerHTML=`<div class="adm-bar"><input id="cq" type="search" placeholder="Buscar cliente por nome ou email"></div><div id="cl" class="olist"></div>`;
   const draw=()=>{const t=b.querySelector("#cq").value.toLowerCase();const l=custs.filter(c=>[c.name,c.email].join(" ").toLowerCase().includes(t));
-    b.querySelector("#cl").innerHTML=l.length?l.map(c=>`<article class="cli"><div><b>${E(c.name||"(sem nome)")}</b><p>${E(c.email||"")}${c.phone?` · <a href="${wa(c.phone)}" target="_blank" rel="noopener">${E(c.phone)}</a>`:""}${c.city?` · ${E(c.city)}`:""}</p><small>Desde ${D(c.created_at)} · ${c.orders_count} ${c.orders_count==1?"pedido":"pedidos"}</small></div><button class="pill" data-n="${c.id}">Criar pedido</button></article>`).join(""):'<p class="adm-empty">Nenhum cliente encontrado.</p>';
-    b.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{pre=x.dataset.n;tab="novo";paint(b.closest("#view")||document.getElementById("view"))})};
+    b.querySelector("#cl").innerHTML=l.length?l.map(c=>`<div class="orow cli2"><span class="oi av2">${E(((c.name||c.email||"?").trim()[0]||"?").toUpperCase())}</span><span class="om"><b>${E(c.name||"(sem nome)")}</b><small>${E(c.email||"")}</small><small>${c.phone?`<a href="${wa(c.phone)}" target="_blank" rel="noopener">${E(c.phone)}</a>`:"sem telefone"}${c.city?` · ${E(c.city)}`:""}</small></span><span class="orr"><span class="spill st-recebido">${c.orders_count} ${c.orders_count==1?"pedido":"pedidos"}</span><button class="pill" data-n="${c.id}">Criar pedido</button></span></div>`).join(""):'<p class="adm-empty">Nenhum cliente encontrado.</p>';
+    b.querySelectorAll("[data-n]").forEach(x=>x.onclick=()=>{pre=x.dataset.n;tab="novo";paint(document.getElementById("view"))})};
   b.querySelector("#cq").oninput=draw;draw()}
 
 function pNovo(b,el){

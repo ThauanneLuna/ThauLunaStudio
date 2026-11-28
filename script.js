@@ -138,7 +138,7 @@ function showProduct(slug){
 
 const cartImg=i=>{const p=products.find(x=>x.slug===i.slug);return(p&&p.images&&p.images[0])||"img/logo.png"};
 const TRASH='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/></svg>';
-const CART_SKEL='<div class="cartpg"><h1>Seu carrinho <small id="ccount"></small></h1><div class="cgrid"><section id="cartItems" class="cl"></section><aside id="cartFoot" class="cr"></aside></div></div>';
+const CART_SKEL=()=>`<div class="cartpg">${STEPS(0)}<h1>Seu carrinho <small id="ccount"></small></h1><div class="cgrid"><section id="cartItems" class="cl"></section><aside id="cartFoot" class="cr"></aside></div></div>`;
 function showCart(){if(location.hash==="#/carrinho")paintCart();else location.hash="#/carrinho"}
 function confirmRemove(id){const it=cart.find(x=>x.id==id);if(!it)return;
   const w=document.createElement("div");w.className="sheet-bg";
@@ -146,6 +146,46 @@ function confirmRemove(id){const it=cart.find(x=>x.id==id);if(!it)return;
   document.body.appendChild(w);const close=()=>w.remove();
   w.onclick=e=>{if(e.target===w)close()};w.querySelector("[data-x]").onclick=close;
   w.querySelector("[data-ok]").onclick=()=>{cart=cart.filter(x=>x.id!=id);save("tl_cart",cart);close();render();showCart()}}
+function sendOrder(n,c,o,payLine){const total=cart.reduce((a,i)=>a+T(i),0);
+    const L=["*🌙 Novo pedido — Thau Luna Studio*","",`*Nome:* ${n}`,`*Cidade / CEP:* ${c}`];
+    if(o)L.push(`*Observações gerais:* ${o}`);
+    L.push("","*Produtos:*");
+    cart.forEach((i,k)=>{L.push(`\n${k+1}. ${i.productName} — ${i.variationName}`,`   Quantidade: ${i.quantity}`,isPack(i)?`   Valor: ${brl(T(i))} (${products.find(x=>x.slug===i.slug).minQuantity} un. + ${brl(products.find(x=>x.slug===i.slug).variations.find(x=>x.name===i.variationName).extra??products.find(x=>x.slug===i.slug).extraUnit)} por unidade extra)`:`   Valor unitário: ${brl(i.unitPrice)}`,`   Subtotal: ${brl(T(i))}`);
+      const cs=Object.entries(i.customizations).map(([k,v])=>`    • ${k}: ${v}`).join("\n");
+      if(cs)L.push(`   Personalizações:\n${cs}`);if(i.notes)L.push(`   Observações: ${i.notes}`)});
+    L.push("",`*Total:* ${brl(total)}`);
+    if(FRETE.modo!=="desligado"&&freteInfo&&freteInfo.cep===c.replace(/\D/g,""))L.push(`*Frete${FRETE.modo==="api"?"":" estimado"} (${freteInfo.regra} — ${freteInfo.local}):* ${brl(freteInfo.valor)}`,`*Total com frete${FRETE.modo==="api"?"":" (estimado)"}:* ${brl(total+freteInfo.valor)}`);
+    if(payLine)L.push("",payLine);
+    const ph=cart.filter(i=>i.photos);
+    if(ph.length){L.push("","*📸 Fotos que vou enviar nesta conversa:*");ph.forEach(i=>L.push(`• ${i.productName} — ${i.variationName}: ${i.quantity} foto(s)`))}
+    window.open(`https://wa.me/${WA}?text=${encodeURIComponent(L.join("\n"))}`,"_blank");
+}
+
+let ckData=null;
+const PXC=window.TL_CONFIG||{},PIXOK=!!PXC.PIX_KEY;
+const STEPS=n=>`<ol class="steps">${["Carrinho","Pagamento","Confirmação"].map((t,i)=>`<li class="${i<n?"sdone":i===n?"on":""}">${t}</li>`).join("")}</ol>`;
+function freteVal(c){return FRETE.modo!=="desligado"&&freteInfo&&freteInfo.cep===c.replace(/\D/g,"")?freteInfo.valor:0}
+function showPay(n,c,o){
+  ckData={n,c,o};const v=document.getElementById("view"),total=cart.reduce((a,i)=>a+T(i),0),fv=freteVal(c),amount=total+fv;
+  const txid="TL"+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase();
+  const code=window.PIXLIB.payload({key:PXC.PIX_KEY,name:PXC.PIX_NAME,city:PXC.PIX_CITY,amount,txid});
+  v.innerHTML=`<div class="cartpg paypg">${STEPS(1)}<h1>Pagamento</h1><div class="paygrid">
+    <div class="pixcard"><div class="pc-top"><b>Pix</b><span>${esc(PXC.PIX_NAME||"Thau Luna Studio")}</span></div><div class="qrbox" id="qrbox"></div><div class="pc-amt">${brl(amount)}</div></div>
+    <div class="paydet"><h2>Pague com Pix</h2>
+      <dl class="sum"><div><dt>Produtos</dt><dd>${brl(total)}</dd></div>${fv?`<div><dt>Frete</dt><dd>${brl(fv)}</dd></div>`:`<div><dt>Frete</dt><dd>Combinado no WhatsApp</dd></div>`}<div class="tt"><dt>Total no Pix</dt><dd>${brl(amount)}</dd></div></dl>
+      <label class="fl" for="pixcode">Pix copia e cola</label><textarea id="pixcode" rows="3" readonly>${code}</textarea>
+      <button class="btn" id="cpy" type="button">Copiar código</button>
+      <ol class="how"><li>Abra o app do seu banco e escolha <b>Pix</b>.</li><li>Leia o QR Code ou use <b>Pix copia e cola</b>.</li><li>Confira o valor, pague e toque no botão abaixo para enviar o comprovante.</li></ol>
+      <button class="btn dark" id="paid" type="button">Já paguei — enviar comprovante</button>
+      <button class="pill wide" id="backc" type="button">← Voltar ao carrinho</button></div></div></div>`;
+  const qb=document.getElementById("qrbox");
+  if(window.QRCode){try{new QRCode(qb,{text:code,width:196,height:196,correctLevel:QRCode.CorrectLevel.M})}catch{qb.textContent="Use o código ao lado"}}else qb.textContent="Use o código copia e cola";
+  document.getElementById("cpy").onclick=async()=>{const t=document.getElementById("pixcode");try{await navigator.clipboard.writeText(code)}catch{t.select();document.execCommand("copy")}toast("Código Pix copiado 💖")};
+  document.getElementById("backc").onclick=()=>{v.innerHTML=CART_SKEL();paintCart()};
+  document.getElementById("paid").onclick=()=>{sendOrder(n,c,o,`*💸 Pagamento:* Pix de ${brl(amount)} (código ${txid}) — estou enviando o comprovante nesta conversa.`);showDone()};
+  scrollTo(0,0)}
+function showDone(){document.getElementById("view").innerHTML=`<div class="cartpg">${STEPS(2)}<div class="done"><h1>Quase pronto!</h1><p>Abrimos o WhatsApp com o seu pedido. Mande o comprovante por lá e, assim que a Thau confirmar o pagamento, seu pedido entra em produção.</p><a class="btn go" href="#/">Voltar ao catálogo</a> <button class="pill" id="clr" type="button">Esvaziar carrinho</button></div></div>`;
+  document.getElementById("clr").onclick=()=>{cart=[];ckData=null;save("tl_cart",cart);render();location.hash="#/";toast("Carrinho esvaziado.")}}
 function paintCart(){
   const total=cart.reduce((a,i)=>a+T(i),0),n=cart.reduce((a,i)=>a+i.quantity,0),fOn=FRETE.modo!=="desligado"&&freteInfo;
   const cc=document.getElementById("ccount");if(cc)cc.textContent=n?`(${n} ${n===1?"item":"itens"})`:"";
@@ -160,7 +200,7 @@ function paintCart(){
     <div class="field"><label for="fc">Cidade / CEP *</label><input id="fc" inputmode="text" autocomplete="postal-code" value="${FRETE.modo!=="desligado"&&freteInfo?esc(fmtCep(freteInfo.cep)):""}">${FRETE.modo!=="desligado"?`<button type="button" class="pill" id="fcalc">Calcular frete pelo CEP</button><div class="fres" id="fres" aria-live="polite"></div>`:""}</div>
     <div class="field"><label for="fo">Observações gerais</label><textarea id="fo" rows="2"></textarea></div>
     <label class="chk"><input type="checkbox" id="fterms"><span>Li e concordo com os <a href="#/politicas/termos">Termos de uso</a> e as <a href="#/politicas/trocas">políticas de trocas</a>.</span></label>
-    <p class="err" id="ferr"></p><a class="btn" id="send" href="#">Finalizar pelo WhatsApp</a><a class="pill wide" href="#/">Continuar comprando</a>
+    <p class="err" id="ferr"></p>${PIXOK?'<a class="btn" id="pay" href="#">Continuar para o pagamento</a><a class="pill wide" id="send" href="#">Combinar pelo WhatsApp</a>':'<a class="btn" id="send" href="#">Finalizar pelo WhatsApp</a>'}<a class="lnk2" href="#/">Continuar comprando</a>
     <svg class="bagbg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 016 0v2"/></svg>`:"";
   $("cartItems").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const[id,d]=b.dataset.d.split(":");const it=cart.find(x=>x.id==id);const pr=products.find(x=>x.slug===it.slug),vv=pr.variations.find(x=>x.name===it.variationName);it.quantity=Math.max(pr.minQuantity||1,it.quantity+ +d);it.total=lineTotal(pr,vv,it.quantity);save("tl_cart",cart);render();showCart()});
   $("cartItems").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>confirmRemove(b.dataset.r));
@@ -187,22 +227,17 @@ function paintCart(){
       finally{b.disabled=false;b.textContent="Calcular frete pelo CEP"}
     };
   }
+  if(cart.length&&$("pay"))$("pay").onclick=e=>{e.preventDefault();const n=$("fn").value.trim(),c=$("fc").value.trim();
+    if(!n||!c){$("ferr").textContent="Informe seu nome e cidade/CEP.";return}
+    if(!$("fterms").checked){$("ferr").textContent="Marque que você concorda com os termos para continuar.";return}
+    showPay(n,c,$("fo").value.trim())};
   if(cart.length)$("send").onclick=e=>{
     e.preventDefault();const n=$("fn").value.trim(),c=$("fc").value.trim();
     if(!n||!c){$("ferr").textContent="Informe seu nome e cidade/CEP.";return}
     if(!$("fterms").checked){$("ferr").textContent="Marque que você concorda com os termos para continuar.";return}
-    const L=["*🌙 Novo pedido — Thau Luna Studio*","",`*Nome:* ${n}`,`*Cidade / CEP:* ${c}`];
-    if($("fo").value.trim())L.push(`*Observações gerais:* ${$("fo").value.trim()}`);
-    L.push("","*Produtos:*");
-    cart.forEach((i,k)=>{L.push(`\n${k+1}. ${i.productName} — ${i.variationName}`,`   Quantidade: ${i.quantity}`,isPack(i)?`   Valor: ${brl(T(i))} (${products.find(x=>x.slug===i.slug).minQuantity} un. + ${brl(products.find(x=>x.slug===i.slug).variations.find(x=>x.name===i.variationName).extra??products.find(x=>x.slug===i.slug).extraUnit)} por unidade extra)`:`   Valor unitário: ${brl(i.unitPrice)}`,`   Subtotal: ${brl(T(i))}`);
-      const cs=Object.entries(i.customizations).map(([k,v])=>`    • ${k}: ${v}`).join("\n");
-      if(cs)L.push(`   Personalizações:\n${cs}`);if(i.notes)L.push(`   Observações: ${i.notes}`)});
-    L.push("",`*Total:* ${brl(total)}`);
-    if(FRETE.modo!=="desligado"&&freteInfo&&freteInfo.cep===c.replace(/\D/g,""))L.push(`*Frete${FRETE.modo==="api"?"":" estimado"} (${freteInfo.regra} — ${freteInfo.local}):* ${brl(freteInfo.valor)}`,`*Total com frete${FRETE.modo==="api"?"":" (estimado)"}:* ${brl(total+freteInfo.valor)}`);
-    const ph=cart.filter(i=>i.photos);
-    if(ph.length){L.push("","*📸 Fotos que vou enviar nesta conversa:*");ph.forEach(i=>L.push(`• ${i.productName} — ${i.variationName}: ${i.quantity} foto(s)`))}
-    window.open(`https://wa.me/${WA}?text=${encodeURIComponent(L.join("\n"))}`,"_blank");
+    sendOrder(n,c,$("fo").value.trim(),"");
   };
+  if(ckData&&$("fn")){$("fn").value=ckData.n;$("fc").value=ckData.c;$("fo").value=ckData.o;$("fterms").checked=true}
 }
 $("cartBtn").onclick=()=>showCart();
 render();
@@ -215,7 +250,7 @@ window.route=function(){
   if(!r){home.hidden=false;v.hidden=true;document.title="Thau Luna Studio — Onde cada detalhe conta!";return}
   home.hidden=true;v.hidden=false;scrollTo(0,0);
   const A=window.ACCOUNT,acc={entrar:A.entrar,conta:A.conta,pedidos:A.pedidos,"reset-password":A.reset,admin:el=>window.ADMIN.render(el)};
-  if(r==="carrinho"){v.innerHTML=CART_SKEL;paintCart();document.title="Carrinho — Thau Luna Studio";return}
+  if(r==="carrinho"){v.innerHTML=CART_SKEL();paintCart();document.title="Carrinho — Thau Luna Studio";return}
   if(acc[r])acc[r](v);
   else if(window.PAGES[r])v.innerHTML=window.PAGES[r];
   else v.innerHTML='<div class="page c"><h1>Página não encontrada</h1><p><a href="#/">Voltar ao catálogo</a></p></div>';

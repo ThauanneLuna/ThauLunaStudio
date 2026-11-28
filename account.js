@@ -26,12 +26,12 @@ window.ACCOUNT={
     if(!sb){el.innerHTML=needCfg();return}
     if(user){location.hash="#/conta";return}
     const t={login:"Entrar",signup:"Criar conta",forgot:"Recuperar senha"}[mode];
-    el.innerHTML=`<div class="page c"><h1>${t}</h1>${mode!=="forgot"?`<button type="button" class="gbtn" id="gg">${GSVG}Continuar com Google</button><div class="or"><span>ou use seu email</span></div>`:""}<form id="af" class="form">
+    el.innerHTML=`<div class="page c">${mode!=="forgot"?`<div class="seg"><button type="button" data-m="login" class="${mode==="login"?"on":""}">Entrar</button><button type="button" data-m="signup" class="${mode==="signup"?"on":""}">Criar conta</button></div>`:""}<h1>${mode==="login"?"Olá de novo!":t}</h1>${mode==="login"?`<p class="lead">Entre para ver seus pedidos e favoritos.</p>`:mode==="signup"?`<p class="lead">Leva menos de um minuto.</p>`:""}${mode!=="forgot"?`<button type="button" class="gbtn" id="gg">${GSVG}Continuar com Google</button><div class="or"><span>ou use seu email</span></div>`:""}<form id="af" class="form">
       ${mode==="signup"?`<label>Nome</label><input name="name" required>`:""}
       <label>Email</label><input name="email" type="email" required>
       ${mode!=="forgot"?`<label>Senha</label><input name="password" type="password" minlength="6" required>`:""}
       <p class="err" id="ae"></p><button class="btn">${t}</button></form>
-      <p class="links">${mode!=="login"?`<a href="#" data-m="login">Já tenho conta</a>`:`<a href="#" data-m="signup">Criar conta</a> · <a href="#" data-m="forgot">Esqueci a senha</a>`}</p></div>`;
+      <p class="links">${mode==="login"?`<a href="#" data-m="forgot">Esqueci a senha</a>`:mode==="forgot"?`<a href="#" data-m="login">Voltar para entrar</a>`:""}</p></div>`;
     const gg=el.querySelector("#gg");
     if(gg)gg.onclick=async()=>{gg.disabled=true;
       let r;try{r=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}})}catch(x){r={error:x}}
@@ -134,8 +134,8 @@ window.ACCOUNT={
     el.innerHTML=`<div class="page"><h1>Meus pedidos</h1><p>Acompanhe o status e o código de rastreio.</p>${(data||[]).length?data.map(o=>{
       const m=STATUS[o.status]||[o.status,""],i=FLOW.indexOf(o.status);
       return `<div class="order"><div class="oh"><b>${E(o.order_code)}</b><span>${new Date(o.created_at).toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"})}</span><b class="price">${R(o.total)}</b></div>
-      <p><b>${m[0]}</b> — ${m[1]}</p>${o.status!=="cancelado"?`<div class="flow">${FLOW.map((s,k)=>`<span class="${k<=i?"on":""}">${STATUS[s][0]}</span>`).join("")}</div>`:""}
-      <ul>${(o.items||[]).map(x=>`<li>${E(x.productName)}${x.variationName?` — ${E(x.variationName)}`:""} × ${x.quantity||1}</li>`).join("")}</ul>
+      <p class="ostat"><span class="spill st-${o.status}">${m[0]}</span> ${m[1]}</p>${o.status!=="cancelado"?`<div class="flow">${FLOW.map((s,k)=>`<span class="${k<=i?"on":""}">${STATUS[s][0]}</span>`).join("")}</div>`:""}
+      <div class="othumbs">${(o.items||[]).slice(0,4).map(x=>{const pr=(window.DATA?.products||[]).find(p=>p.name===x.productName),im=pr?.images?.[0];return im?`<img src="${im}" alt="">`:""}).join("")}</div><ul>${(o.items||[]).map(x=>`<li>${E(x.productName)}${x.variationName?` — ${E(x.variationName)}`:""} × ${x.quantity||1}</li>`).join("")}</ul>
       ${o.tracking_code?`<p>Rastreio: <b>${E(o.tracking_code)}</b>${o.tracking_url?` · <a href="${E(o.tracking_url)}" target="_blank" rel="noopener">acompanhar</a>`:""}</p>`:""}</div>`}).join(""):"<p>Você ainda não tem pedidos. 🌙</p>"}</div>`;
   },
   reset(el){
