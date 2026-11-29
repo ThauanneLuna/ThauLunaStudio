@@ -1,7 +1,7 @@
 /* Tema claro/escuro: respeita a escolha salva; sem escolha, segue o sistema. */
 (()=>{
   const root=document.documentElement,KEY="tl-theme";
-  const saved=()=>{try{const v=localStorage.getItem(KEY);return v==="dark"||v==="light"?v:null}catch(e){return null}};
+  const saved=()=>{try{const v=localStorage.getItem(KEY)||localStorage.getItem("ll-theme");return v==="dark"?"dark":(v==="light"||v==="sepia")?"light":null}catch(e){return null}};
   const sys=()=>matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
   const apply=t=>{
     root.setAttribute("data-theme",t);

@@ -1,0 +1,92 @@
+/* ==========================================================================
+   THAU LUNA STUDIO · TOKENS COMPARTILHADOS
+   Usados pela Luna's Library, pela loja virtual e pelo site institucional.
+   Para os outros dois sites: copie este arquivo sem alterações e carregue-o
+   antes do CSS do projeto. Veja DESIGN-SYSTEM.md.
+   ========================================================================== */
+:root{
+  /* ---- Paleta oficial da Thau Luna Studio (NÃO ALTERAR) ---- */
+  --c-cereja:#C85E71;      /* Rosa Cereja     · ação principal, destaques */
+  --c-suave:#EFBAB7;       /* Rosa Suave      · bordas e apoio */
+  --c-goiaba:#D9788D;      /* Rosa Goiaba     · acentos, foco, seleção */
+  --c-nevoa:#F7DCDC;       /* Rosa Névoa      · superfícies suaves */
+  --c-champagne:#F5E7DA;   /* Bege Champagne  · superfícies de apoio */
+  --c-porcelana:#FFF7F1;   /* Creme Porcelana · fundo base */
+
+  /* ---- Tons de apoio (só para texto e hover, para garantir contraste) ---- */
+  --c-vinho:#3A1F2B;           /* texto principal */
+  --c-vinho-suave:#7A5560;     /* texto secundário */
+  --c-cereja-hover:#B14D61;    /* hover do Rosa Cereja */
+  --c-cereja-escuro:#A9455A;   /* links sobre fundo claro */
+  --c-cereja-profundo:#8A3446; /* texto sobre Rosa Névoa */
+
+  /* ---- Forma e tipografia ---- */
+  --r:14px;
+  --ui:'Figtree',system-ui,sans-serif;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sh:0 1px 2px rgba(90,20,45,.06),0 10px 26px -14px rgba(90,20,45,.25);
+}
+
+/* ---- Claro (padrão) ---- */
+[data-theme=light]{
+  --bg:var(--c-porcelana);
+  --page:color-mix(in srgb,var(--c-porcelana) 50%,#fff);
+  --panel:color-mix(in srgb,var(--c-porcelana) 65%,#fff);
+  --panel2:var(--c-champagne);
+  --ink:var(--c-vinho);
+  --mute:var(--c-vinho-suave);
+  --line:color-mix(in srgb,var(--c-suave) 55%,var(--c-champagne));
+  --acc:var(--c-cereja);
+  --accH:var(--c-cereja-hover);
+  --onacc:var(--c-porcelana);
+  --link:var(--c-cereja-escuro);
+  --linkH:var(--c-cereja-profundo);
+  --soft:var(--c-nevoa);
+  --soft-ink:var(--c-cereja-profundo);
+  --pink:var(--c-goiaba);
+  --sun:color-mix(in srgb,var(--c-champagne) 60%,var(--c-suave));
+  --sunink:#6B2F3A;
+}
+
+/* ---- Escuro (tons de vinho; as cores da paleta entram como destaque e texto) ---- */
+[data-theme=dark]{
+  --bg:#231418;
+  --page:#2E1B21;
+  --panel:#2A191E;
+  --panel2:#38222A;
+  --ink:var(--c-porcelana);
+  --mute:#D8B7B8;
+  --line:#4E3037;
+  --acc:var(--c-goiaba);
+  --accH:var(--c-suave);
+  --onacc:#2A1218;
+  --link:var(--c-suave);
+  --linkH:var(--c-nevoa);
+  --soft:#4A2B34;
+  --soft-ink:var(--c-nevoa);
+  --pink:var(--c-goiaba);
+  --sun:#4A382E;
+  --sunink:var(--c-champagne);
+  --sh:0 10px 26px -14px rgba(0,0,0,.6);
+}
+
+/* ---- Sépia (leitura): Bege Champagne e Creme Porcelana ---- */
+[data-theme=sepia]{
+  --bg:var(--c-champagne);
+  --page:var(--c-porcelana);
+  --panel:color-mix(in srgb,var(--c-champagne) 55%,var(--c-porcelana));
+  --panel2:color-mix(in srgb,var(--c-champagne) 70%,var(--c-suave));
+  --ink:var(--c-vinho);
+  --mute:var(--c-vinho-suave);
+  --line:color-mix(in srgb,var(--c-suave) 60%,var(--c-champagne));
+  --acc:var(--c-cereja);
+  --accH:var(--c-cereja-hover);
+  --onacc:var(--c-porcelana);
+  --link:var(--c-cereja-escuro);
+  --linkH:var(--c-cereja-profundo);
+  --soft:var(--c-nevoa);
+  --soft-ink:var(--c-cereja-profundo);
+  --pink:var(--c-goiaba);
+  --sun:color-mix(in srgb,var(--c-champagne) 60%,var(--c-suave));
+  --sunink:#6B2F3A;
+}
